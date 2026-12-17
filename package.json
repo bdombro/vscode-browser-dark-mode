@@ -1,8 +1,9 @@
 {
   "name": "vscode-browser-dark-mode",
   "displayName": "Browser Dark Mode",
+  "icon": "media/icon.png",
   "description": "Use Dark Reader's Dynamic mode in VS Code integrated-browser tabs.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "btekcc",
   "private": false,
   "license": "ISC",
@@ -59,7 +60,8 @@
     "LICENSE",
     "README.md",
     "docs/**",
-    "dist/**"
+    "dist/**",
+    "media/icon.png"
   ],
   "main": "./dist/extension.js",
   "overrides": {

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Browser Dark Mode</title>
+  <defs>
+    <linearGradient id="frame" x2="0.7" y2="1">
+      <stop stop-color="#e0baff"/>
+      <stop offset="1" stop-color="#8145f5"/>
+    </linearGradient>
+    <linearGradient id="page" x2="1" y2="1">
+      <stop stop-color="#50219b"/>
+      <stop offset="1" stop-color="#170e3c"/>
+    </linearGradient>
+    <linearGradient id="moon" x2="0.4" y2="1">
+      <stop stop-color="#fff8ba"/>
+      <stop offset="1" stop-color="#ffbb34"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="22" width="240" height="212" rx="36" fill="url(#frame)"/>
+  <g fill="#351669">
+    <circle cx="40" cy="46" r="8"/>
+    <circle cx="66" cy="46" r="8"/>
+    <circle cx="92" cy="46" r="8"/>
+  </g>
+  <rect x="22" y="70" width="212" height="150" rx="22" fill="url(#page)"/>
+  <path d="M116 90A56 56 0 1 0 178 162A48 48 0 0 1 116 90Z" fill="url(#moon)"/>
+  <path d="M162 91Q165 111 184 114Q165 117 162 137Q159 117 140 114Q159 111 162 91Z" fill="#fff"/>
+  <path d="M199 126 203 137 214 141 203 145 199 156 195 145 184 141 195 137Z" fill="#dfc5ff"/>
+</svg>
