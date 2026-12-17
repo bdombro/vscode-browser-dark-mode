@@ -1,0 +1,55 @@
+name: Publish to VS Code Marketplace
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish extension
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+
+      - name: Set up just
+        uses: extractions/setup-just@v3
+
+      - name: Install zsh for just recipes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh
+
+      - name: Install dependencies
+        run: just deps
+
+      - name: Verify the tag matches the extension version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$RELEASE_TAG" != "v$version" ]; then
+            echo "Tag $RELEASE_TAG does not match package version v$version" >&2
+            exit 1
+          fi
+
+      - name: Typecheck
+        run: just typecheck
+
+      - name: Test
+        run: just test
+
+      - name: Publish to Marketplace
+        run: just publish

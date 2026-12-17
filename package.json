@@ -1,0 +1,70 @@
+{
+  "name": "vscode-browser-dark-mode",
+  "displayName": "Browser Dark Mode",
+  "description": "Use Dark Reader's Dynamic mode in VS Code integrated-browser tabs.",
+  "version": "0.1.0",
+  "publisher": "btekcc",
+  "private": false,
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bdombro/vscode-browser-dark-mode.git"
+  },
+  "extensionDependencies": [
+    "btekcc.vscode-browser-js-css-injector"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "allowScripts": {
+    "@vscode/vsce-sign@2.1.1": true,
+    "esbuild@0.28.2": true
+  },
+  "capabilities": {
+    "agentsWindow": {
+      "supported": true
+    }
+  },
+  "categories": [
+    "Other"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "browserDarkMode.toggle",
+        "title": "Browser Dark Mode: Toggle"
+      },
+      {
+        "command": "browserDarkMode.openConfig",
+        "title": "Browser Dark Mode: Open Configuration"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "^1.109.0",
+    "@vscode/vsce": "^4.1.1",
+    "darkreader": "4.9.135",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "vscode": "^1.109.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "docs/**",
+    "dist/**"
+  ],
+  "main": "./dist/extension.js",
+  "overrides": {
+    "minimatch": "^11.0.8"
+  },
+  "overrides.note": "pin minimatch to a safer version",
+  "type": "module"
+}
