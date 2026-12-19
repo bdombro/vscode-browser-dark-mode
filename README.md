@@ -18,13 +18,16 @@ Run **Browser Dark Mode: Open Configuration**. Saving updates open tabs. The def
 {
   "enabled": true,
   "brightness": 100,
-  "contrast": 100,
+  "contrast": 90,
+  "darkSchemeBackgroundColor": "#0d0e10",
   "sepia": 10,
   "exclude": []
 }
 ```
 
-Brightness and contrast are non-negative percentages. Sepia ranges from 0 to 100. To leave a site and part of another site alone, set `"exclude": ["github.com", "example.org/admin"]`. The injector's [URL patterns](https://github.com/bdombro/vscode-browser-js-css-injector#target-pages) apply, including on same-page navigation. Invalid edits leave the last working settings active.
+To darken backgrounds without boosting contrast across the page, lower `darkSchemeBackgroundColor` (a `#RRGGBB` color). Dark Reader applies brightness, contrast and sepia to this base color, so the displayed shade can differ. Brightness and contrast are non-negative percentages. Sepia ranges from 0 to 100.
+
+To leave a site and part of another site alone, set `"exclude": ["github.com", "example.org/admin"]`. The injector's [URL patterns](https://github.com/bdombro/vscode-browser-js-css-injector#target-pages) apply, including on same-page navigation. Invalid edits leave the last working settings active.
 
 ## Deviations from Dark Reader
 

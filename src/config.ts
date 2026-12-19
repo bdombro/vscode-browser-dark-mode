@@ -4,6 +4,8 @@ export interface Theme {
   brightness: number;
   /** Contrast as a percentage. */
   contrast: number;
+  /** Base background before Dark Reader applies brightness, contrast and sepia. */
+  darkSchemeBackgroundColor: string;
   /** Sepia tint, from 0 to 100. */
   sepia: number;
 }
@@ -18,7 +20,8 @@ export interface Config extends Theme {
 export const defaults: Config = {
   enabled: true,
   brightness: 100,
-  contrast: 100,
+  contrast: 90,
+  darkSchemeBackgroundColor: "#0d0e10",
   sepia: 10,
   exclude: [],
 };
@@ -39,6 +42,9 @@ export function parseConfig(source: string): Config {
     }
   }
   if (config.sepia > 100) throw new Error("sepia cannot exceed 100.");
+  if (typeof config.darkSchemeBackgroundColor !== "string" || !/^#[0-9a-f]{6}$/i.test(config.darkSchemeBackgroundColor)) {
+    throw new Error("darkSchemeBackgroundColor must be a #RRGGBB color.");
+  }
   if (!Array.isArray(config.exclude) || config.exclude.some((item) => typeof item !== "string" || !item.trim())) {
     throw new Error("exclude must be a list of non-empty URL patterns.");
   }

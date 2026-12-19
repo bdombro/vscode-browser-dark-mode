@@ -19,6 +19,21 @@ test("only sparse, predominantly dark canvas drawings on dark backgrounds qualif
   assert.equal(needsInversion(pixels, "canvas", 0.02), false);
 });
 
+test("gray headings and a minority of links and dividers don't leave a whole text tile dark", () => {
+  const pixels = new Uint8ClampedArray(4 * 1000);
+  const background = 0.0103; // #191a1b
+  for (let i = 0; i < 100; i++) pixels.set([102, 102, 102, 255], i * 4);
+  assert.equal(needsInversion(pixels, "canvas", background), true);
+  assert.equal(needsInversion(pixels, "sprite", background), false);
+
+  for (let i = 0; i < 65; i++) pixels.set([0, 0, 0, 255], i * 4);
+  for (let i = 74; i < 87; i++) pixels.set([136, 136, 136, 255], i * 4);
+  for (let i = 87; i < 100; i++) pixels.set([17, 85, 204, 255], i * 4);
+  assert.equal(needsInversion(pixels, "canvas", background), true);
+  for (let i = 74; i < 87; i++) pixels.set([17, 85, 204, 255], i * 4);
+  assert.equal(needsInversion(pixels, "canvas", background), false);
+});
+
 test("sprite sampling ignores opaque tiles, colorful artwork and already legible icons", () => {
   const pixels = new Uint8ClampedArray(4 * 100);
   for (const [color, match] of [

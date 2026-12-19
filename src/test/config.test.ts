@@ -9,10 +9,18 @@ test("partial settings preserve false, zero and URL exclusions through a toggle"
   assert.deepEqual(parseConfig(formatConfig({ ...config, enabled: true })), { ...config, enabled: true });
 });
 
+test("a background override survives a toggle without changing contrast", () => {
+  const config = parseConfig('{"contrast":85,"darkSchemeBackgroundColor":"#0A101b"}');
+  const toggled = parseConfig(formatConfig({ ...config, enabled: false }));
+  assert.equal(toggled.darkSchemeBackgroundColor, "#0A101b");
+  assert.equal(toggled.contrast, 85);
+});
+
 test("invalid edits fail rather than silently applying a different theme or scope", () => {
   for (const source of [
     "{", "[]", "null", '{"enabled":"false"}', '{"brightness":-1}', '{"contrast":null}',
     '{"sepia":101}', '{"exclude":"example.com"}', '{"exclude":[""]}', '{"excludes":["*"]}',
+    '{"darkSchemeBackgroundColor":null}', '{"darkSchemeBackgroundColor":"#12345g"}',
   ]) {
     assert.throws(() => parseConfig(source), source);
   }

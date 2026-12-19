@@ -23,6 +23,8 @@ export function needsInversion(pixels: Uint8ClampedArray, kind: Kind, background
   let clear = 0;
   let ink = 0;
   let dark = 0;
+  let colored = 0;
+  let bright = 0;
   for (let i = 0; i < pixels.length; i += 4) {
     const alpha = pixels[i + 3] / 255;
     if (alpha < 0.04) {
@@ -32,17 +34,23 @@ export function needsInversion(pixels: Uint8ClampedArray, kind: Kind, background
     ink += alpha;
     const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
     const high = Math.max(r, g, b);
-    if (high - Math.min(r, g, b) > 30) continue;
-    if (kind === "canvas" && high >= 110) continue;
     const light = luminance(r, g, b);
+    if (light > 0.3) bright += alpha;
+    if (high - Math.min(r, g, b) > 30) {
+      colored += alpha;
+      continue;
+    }
+    if (kind === "canvas" && high >= 110) continue;
     const contrast = (Math.max(light, background) + 0.05) / (Math.min(light, background) + 0.05);
-    if (contrast < 3 && (luminance(255 - r, 255 - g, 255 - b) + 0.05) / (background + 0.05) > 4.5) {
+    if (contrast < (kind === "canvas" ? 4.5 : 3) &&
+        (luminance(255 - r, 255 - g, 255 - b) + 0.05) / (background + 0.05) > 4.5) {
       dark += alpha;
     }
   }
   const transparent = clear / (pixels.length / 4);
-  if (dark < ink * 0.9) return false;
-  return kind === "canvas" ? transparent >= 0.75 && ink >= 16 : transparent >= 0.35 && ink > 4;
+  if (kind === "sprite") return transparent >= 0.35 && ink > 4 && dark >= ink * 0.9;
+  // A tile boundary can concentrate links and gray dividers alongside otherwise dark text.
+  return transparent >= 0.75 && ink >= 16 && dark >= ink * 0.7 && colored <= ink * 0.2 && bright <= ink * 0.1;
 }
 
 function rgb(color: string): [number, number, number] | undefined {
