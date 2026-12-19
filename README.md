@@ -18,7 +18,7 @@ Run **Browser Dark Mode: Open Configuration**. Saving updates open tabs. The def
 {
   "enabled": true,
   "brightness": 100,
-  "contrast": 90,
+  "contrast": 100,
   "sepia": 10,
   "exclude": []
 }
@@ -26,10 +26,25 @@ Run **Browser Dark Mode: Open Configuration**. Saving updates open tabs. The def
 
 Brightness and contrast are non-negative percentages. Sepia ranges from 0 to 100. To leave a site and part of another site alone, set `"exclude": ["github.com", "example.org/admin"]`. The injector's [URL patterns](https://github.com/bdombro/vscode-browser-js-css-injector#target-pages) apply, including on same-page navigation. Invalid edits leave the last working settings active.
 
+## Deviations from Dark Reader
+
+### Automatic canvas and icon corrections
+
+Dark Reader can darken a background without changing the pixels drawn over it. Browser Dark Mode checks for two cases:
+
+- **Canvas drawings:** When Dark Reader turns a light inline background dark, we check visible canvases for dark text or line art on mostly transparent pixels.
+- **Sprite icons:** When a small box shows part of a larger CSS image, we check just the visible portion. This also works for icons in newly opened menus.
+
+We invert the drawing or icon for display only, without editing the document. The checks favor dark, nearly monochrome content and skip unreadable images. They can still miss an icon or change the colors of a picture drawn on the same canvas as text.
+
+### Upstream site rules
+
+We use the bundled [Dark Reader API](https://github.com/darkreader/darkreader#using-dark-reader-on-a-website), not the Chrome extension. We don't currently load its [site-specific fixes](https://github.com/darkreader/darkreader/blob/main/src/config/dynamic-theme-fixes.config). We've deferred that ruleset because the automatic checks worked well on the document text, toolbar and menus we tested in Google Docs. Other sites may still need their own fixes.
+
 ## Limits
 
 - Only the top frame is themed. A new tab may briefly show its original colors.
 - Dark Mode skips pages that block inline styles. Cross-origin stylesheets that the page can't read may stay light. Dark Mode uses ordinary page fetches, not a privileged network proxy.
-- This uses the bundled [Dark Reader API](https://github.com/darkreader/darkreader#using-dark-reader-on-a-website), not the Chrome extension or its settings.
+- Sprite checks may load the image again. Cross-origin images must allow the page to read them.
 
 See [Architecture and development](docs/architecture.md) for builds, tests and packaging.

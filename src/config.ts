@@ -18,7 +18,7 @@ export interface Config extends Theme {
 export const defaults: Config = {
   enabled: true,
   brightness: 100,
-  contrast: 90,
+  contrast: 100,
   sepia: 10,
   exclude: [],
 };

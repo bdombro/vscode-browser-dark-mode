@@ -1,9 +1,11 @@
 /** Runs in the page. All resource requests use the page's normal fetch permissions. */
 import * as DarkReader from "darkreader";
 import type { Theme } from "./config";
+import { contrastCSS, watchContrast } from "./contrast";
 
 DarkReader.setFetchMethod((url) => window.fetch(url));
 let waitingForHead: MutationObserver | undefined;
+let stopContrast: (() => void) | undefined;
 
 function applyTheme(theme: Theme): void {
   // Dark Reader assumes every generated style has a sheet, even when CSP blocks it.
@@ -16,10 +18,14 @@ function applyTheme(theme: Theme): void {
     console.warn("[Browser Dark Mode] This page blocks inline styles. Skipping Dark Reader.");
     return;
   }
-  DarkReader.enable(theme);
+  DarkReader.enable(theme, { css: contrastCSS(theme) });
+  stopContrast = watchContrast();
 }
 
 export function enable(theme: Theme): void {
+  stopContrast?.();
+  stopContrast = undefined;
+  waitingForHead?.disconnect();
   if (document.head) {
     applyTheme(theme);
     return;
@@ -35,6 +41,8 @@ export function enable(theme: Theme): void {
 }
 
 export function disable(): void {
+  stopContrast?.();
+  stopContrast = undefined;
   waitingForHead?.disconnect();
   waitingForHead = undefined;
   if (DarkReader.isEnabled()) DarkReader.disable();

@@ -5,6 +5,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-19
+
+- Raise default contrast from 90% to 100% for darker backgrounds across sites.
+- Improve contrast for dark drawings on transparent canvases and clipped sprite icons, including icons in newly opened menus.
+
 ## [0.1.1] - 2026-12-17
 
 - Apply Dark Reader's Dynamic mode in VS Code integrated-browser tabs through Browser JS/CSS Injector.

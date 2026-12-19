@@ -4,6 +4,35 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { buildSync } from "esbuild";
 import { defaults } from "../config";
+import { needsInversion } from "../contrast";
+
+test("only sparse, predominantly dark canvas drawings on dark backgrounds qualify", () => {
+  const pixels = new Uint8ClampedArray(4 * 100);
+  assert.equal(needsInversion(pixels, "canvas", 0.02), false);
+  for (let i = 0; i < 20; i++) pixels.set([12, 12, 12, 255], i * 4);
+  assert.equal(needsInversion(pixels, "canvas", 0.02), true);
+  assert.equal(needsInversion(pixels, "canvas", 0.8), false);
+  for (let i = 0; i < 3; i++) pixels.set([240, 240, 240, 255], i * 4);
+  assert.equal(needsInversion(pixels, "canvas", 0.02), false);
+  pixels.fill(0);
+  for (let i = 0; i < 26; i++) pixels[i * 4 + 3] = 255;
+  assert.equal(needsInversion(pixels, "canvas", 0.02), false);
+});
+
+test("sprite sampling ignores opaque tiles, colorful artwork and already legible icons", () => {
+  const pixels = new Uint8ClampedArray(4 * 100);
+  for (const [color, match] of [
+    [[65, 65, 65, 255], true],
+    [[210, 10, 10, 255], false],
+    [[240, 240, 240, 255], false],
+    [[0, 0, 0, 0], false],
+  ] as const) {
+    for (let i = 0; i < 40; i++) pixels.set(color, i * 4);
+    assert.equal(needsInversion(pixels, "sprite", 0.02), match);
+  }
+  for (let i = 0; i < 100; i++) pixels.set([45, 45, 45, 255], i * 4);
+  assert.equal(needsInversion(pixels, "sprite", 0.02), false);
+});
 
 test("blocked styles skip the engine and leave no probe; a later supported page can enable and disable", () => {
   const bundle = buildSync({
@@ -17,6 +46,8 @@ test("blocked styles skip the engine and leave no probe; a later supported page 
   let active = false;
   let attached = false;
   let supported = false;
+  let polling = false;
+  let observing = false;
   const warnings: string[] = [];
   const adapter: typeof import("../content") = runInNewContext(`${bundle.outputFiles[0].text}\ndarkMode`, {
     require: () => ({
@@ -25,9 +56,22 @@ test("blocked styles skip the engine and leave no probe; a later supported page 
       enable() { active = true; },
       disable() { active = false; },
     }),
+    window: {
+      addEventListener() {},
+      removeEventListener() {},
+      setInterval() { polling = true; return 1; },
+      clearInterval() { polling = false; },
+    },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame() {},
+    MutationObserver: class {
+      observe() { observing = true; }
+      disconnect() { observing = false; }
+    },
     document: {
       head: { append() { attached = true; } },
-      createElement: () => ({
+      getElementsByTagName: () => [],
+      createElement: (tag: string) => tag === "canvas" ? { getContext: () => ({}) } : ({
         get sheet() { return attached && supported ? {} : null; },
         remove() { attached = false; },
       }),
@@ -36,12 +80,15 @@ test("blocked styles skip the engine and leave no probe; a later supported page 
   });
   adapter.enable(defaults);
   assert.equal(active, false);
+  assert.equal(polling || observing, false);
   assert.equal(attached, false);
   assert.equal(warnings.length, 1);
   supported = true;
   adapter.enable(defaults);
   assert.equal(active, true);
+  assert.equal(polling && observing, true);
   assert.equal(attached, false);
   adapter.disable();
   assert.equal(active, false);
+  assert.equal(polling || observing, false);
 });
