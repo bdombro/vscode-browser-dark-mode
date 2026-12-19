@@ -35,7 +35,7 @@ To leave a site and part of another site alone, set `"exclude": ["github.com", "
 
 Dark Reader can darken a background without changing the pixels drawn over it. Browser Dark Mode checks for two cases:
 
-- **Canvas drawings:** When Dark Reader turns a light inline background dark, we check visible canvases for dark text or line art on mostly transparent pixels.
+- **Canvas drawings:** When Dark Reader turns a light inline background dark, we check canvases as they approach and enter view for dark text or line art on mostly transparent pixels.
 - **Sprite icons:** When a small box shows part of a larger CSS image, we check just the visible portion. This also works for icons in newly opened menus.
 
 We invert the drawing or icon for display only, without editing the document. The checks favor dark, nearly monochrome content and skip unreadable images. They can still miss an icon or change the colors of a picture drawn on the same canvas as text.

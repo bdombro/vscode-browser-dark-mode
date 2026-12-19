@@ -49,6 +49,75 @@ test("sprite sampling ignores opaque tiles, colorful artwork and already legible
   assert.equal(needsInversion(pixels, "sprite", 0.02), false);
 });
 
+test("scrolling samples an approaching tile and checks it again on entry without polling every frame", () => {
+  const bundle = buildSync({
+    entryPoints: ["src/contrast.ts"], bundle: true, format: "iife", globalName: "contrast", write: false,
+  });
+  let top = 1200;
+  let reads = 0;
+  let corrected = false;
+  let scroll: (() => void) | undefined;
+  const frames = new Map<number, () => void>();
+  let id = 0;
+  const paint = () => {
+    const callbacks = [...frames.values()];
+    frames.clear();
+    for (const callback of callbacks) callback();
+  };
+  class Backdrop {
+    style = { getPropertyValue: () => "var(--darkreader-background-ffffff, #191a1b)" };
+    hasAttribute() { return true; }
+  }
+  const canvas = {
+    width: 400, height: 200, parentElement: new Backdrop(),
+    getBoundingClientRect: () => ({ top, bottom: top + 200, left: 0, right: 400, width: 400, height: 200 }),
+    setAttribute() { corrected = true; },
+    removeAttribute() { corrected = false; },
+  };
+  const pixels = new Uint8ClampedArray(100 * 4);
+  const context = {
+    drawImage() { reads++; },
+    getImageData: () => ({ data: pixels }),
+  };
+  const { watchContrast }: typeof import("../contrast") = runInNewContext(`${bundle.outputFiles[0].text}\ncontrast`, {
+    innerHeight: 800, innerWidth: 1000, HTMLElement: Backdrop,
+    document: {
+      createElement: () => ({ getContext: () => context }),
+      getElementsByTagName: () => [canvas],
+    },
+    window: {
+      addEventListener(name: string, fn: () => void, capture: boolean) { if (name === "scroll" && capture) scroll = fn; },
+      removeEventListener(name: string, fn: () => void, capture: boolean) { if (capture && fn === scroll) scroll = undefined; },
+      setInterval() {}, clearInterval() {},
+    },
+    getComputedStyle: (el: object) => ({
+      visibility: "visible", filter: "none", backgroundImage: "none",
+      backgroundColor: el === canvas ? "rgba(0, 0, 0, 0)" : "rgb(25, 26, 27)",
+    }),
+    requestAnimationFrame(fn: () => void) { frames.set(++id, fn); return id; },
+    cancelAnimationFrame(key: number) { frames.delete(key); },
+    MutationObserver: class { observe() {} disconnect() {} },
+  });
+  const stop = watchContrast();
+  paint();
+  assert.equal(reads, 0);
+  top = 900;
+  scroll?.();
+  paint();
+  assert.equal(reads, 1);
+  for (let i = 0; i < 20; i++) pixels[i * 4 + 3] = 255;
+  top = 790;
+  scroll?.();
+  paint();
+  assert.equal(corrected, true);
+  scroll?.();
+  paint();
+  assert.equal(reads, 2);
+  stop();
+  assert.equal(scroll, undefined);
+  assert.equal(corrected, false);
+});
+
 test("blocked styles skip the engine and leave no probe; a later supported page can enable and disable", () => {
   const bundle = buildSync({
     entryPoints: ["src/content.ts"],

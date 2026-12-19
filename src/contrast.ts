@@ -96,8 +96,10 @@ export function watchContrast(): () => void {
   const sheets = new Map<string, HTMLImageElement>();
   const crops = new Map<string, boolean>();
   const unreadable = new WeakSet<HTMLCanvasElement>();
+  const proximity = new WeakMap<HTMLCanvasElement, "near" | "visible">();
   const pending = new Set<Element>();
   let frame = 0;
+  let canvasFrame = 0;
 
   function mark(el: Element, kind?: Kind): void {
     if (kind && !marked.has(el)) {
@@ -108,15 +110,26 @@ export function watchContrast(): () => void {
     }
   }
 
-  const checkCanvases = (): void => {
+  const checkCanvases = (enteringOnly = false): void => {
     if (document.hidden) return;
     for (const canvas of document.getElementsByTagName("canvas")) {
       const box = canvas.getBoundingClientRect();
-      if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) continue;
       if (box.width < 100 || box.height < 40 || !canvas.width || !canvas.height) {
+        proximity.delete(canvas);
         mark(canvas);
         continue;
       }
+      // Sample a tile ahead of the viewport, then again on entry in case it was blank.
+      const margin = Math.min(box.height, innerHeight / 2);
+      if (box.bottom <= -margin || box.top >= innerHeight + margin || box.right <= 0 || box.left >= innerWidth) {
+        proximity.delete(canvas);
+        continue;
+      }
+      const visible = box.bottom > 0 && box.top < innerHeight;
+      const previous = proximity.get(canvas);
+      proximity.set(canvas, visible ? "visible" : "near");
+      if (!visible && previous) continue;
+      if (visible && enteringOnly && previous === "visible") continue;
       const bg = backgroundOf(canvas, "canvas");
       if (bg === undefined) {
         mark(canvas);
@@ -180,8 +193,8 @@ export function watchContrast(): () => void {
     for (const el of marked) {
       if (!el.isConnected || (!el.matches("canvas") && !el.matches(":only-child"))) mark(el);
     }
-      const selector = ":only-child:not(canvas)";
-      const candidates = new Set<Element>();
+    const selector = ":only-child:not(canvas)";
+    const candidates = new Set<Element>();
     for (const root of pending) {
       if (!root.isConnected) continue;
       let ancestor = root.parentElement;
@@ -202,10 +215,20 @@ export function watchContrast(): () => void {
   }
   function refresh(): void {
     queue(document.documentElement);
+    queueCanvases();
+  }
+  function queueCanvases(): void {
+    if (canvasFrame || !document.getElementsByTagName("canvas").length) return;
+    canvasFrame = requestAnimationFrame(() => {
+      canvasFrame = 0;
+      checkCanvases(true);
+    });
   }
   const observer = new MutationObserver((records) => {
     for (const { target, type, addedNodes } of records) {
       if (!(target instanceof Element) || target.closest("head, style, script")) continue;
+      // Virtualized editors can insert a new tile after the scroll frame.
+      if (type === "childList" && addedNodes.length) queueCanvases();
       if (type === "childList" && target.childElementCount > 1) {
         for (const node of addedNodes) if (node instanceof Element) pending.add(node);
         queue();
@@ -218,6 +241,8 @@ export function watchContrast(): () => void {
     subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class", "hidden", "open"],
   });
   window.addEventListener("resize", refresh);
+  // Element scroll events (including nested editors) don't bubble.
+  window.addEventListener("scroll", queueCanvases, true);
   refresh();
   // Canvas redraws don't produce DOM mutations.
   const timer = window.setInterval(checkCanvases, 750);
@@ -225,8 +250,10 @@ export function watchContrast(): () => void {
   return () => {
     observer.disconnect();
     window.removeEventListener("resize", refresh);
+    window.removeEventListener("scroll", queueCanvases, true);
     window.clearInterval(timer);
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(canvasFrame);
     for (const image of sheets.values()) image.onload = image.onerror = null;
     for (const el of marked) mark(el);
   };

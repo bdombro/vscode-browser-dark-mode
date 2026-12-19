@@ -5,6 +5,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-19
+
+- Check canvas tiles before and as they scroll into view to reduce flashes of dark text.
+
 ## [0.1.3] - 2026-12-19
 
 - Restore 90% default contrast and use a darker, configurable `darkSchemeBackgroundColor` instead.

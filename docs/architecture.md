@@ -6,7 +6,7 @@ Browser Dark Mode is a UI-side VS Code extension. Browser JS/CSS Injector owns t
 
 Each window watches the same [configuration](../README.md#configure). The first window creates the file without overwriting existing settings. Enabling registers a script in every extension host, but only the injector's elected leader delivers it. A valid edit replaces the active settings. Disabling or deleting the file disposes the registration. Use `enabled: false` to stay off across restarts, since activation recreates a missing file.
 
-The page bundle waits for the document head if needed. Dark Reader observes later CSS changes. For [canvas and icon corrections](../README.md#automatic-canvas-and-icon-corrections), the page script checks visible canvases every 750 ms because drawing doesn't mutate the DOM. It batches sprite checks on animation frames and caches results by sheet, crop and background. Excluding the URL or disabling the add-on stops both checks, removes their markers and calls Dark Reader's `disable()` to remove the theme.
+The page bundle waits for the document head if needed. Dark Reader observes later CSS changes. For [canvas and icon corrections](../README.md#automatic-canvas-and-icon-corrections), the page script checks canvas tiles as they approach and enter the viewport, including during scrolls inside an editor. It rechecks visible canvases every 750 ms because drawing doesn't mutate the DOM. It batches sprite checks on animation frames and caches results by sheet, crop and background. Excluding the URL or disabling the add-on stops both checks, removes their markers and calls Dark Reader's `disable()` to remove the theme.
 
 The build keeps the library's `chrome.runtime` shim local to the script and includes its MIT license in the VSIX.
 
